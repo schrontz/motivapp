@@ -94,6 +94,22 @@ export function numTxt(n, digits) {
   return Number(n).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
+// Uhrzeit mit Tag: „heute 14:32“, „gestern 22:10“, „Mo 3.11. 09:05“
+export function whenText(iso, now = new Date()) {
+  if (!iso) return 'noch nie';
+  const d = new Date(iso);
+  const hm = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const day = (x) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  if (day(d) === day(now)) return `heute ${hm}`;
+  const y = new Date(now); y.setDate(y.getDate() - 1);
+  if (day(d) === day(y)) return `gestern ${hm}`;
+  const wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()];
+  return `${wd} ${d.getDate()}.${d.getMonth() + 1}. ${hm}`;
+}
+
+// Hat die Uhr seit Stunden nichts geschickt? (Withings bekommt Daten erst, wenn die Withings-App mit der Uhr synchronisiert)
+export const watchQuiet = (iso, now = Date.now()) => !iso || now - new Date(iso).getTime() > 3 * 3600000;
+
 export function ago(iso) {
   if (!iso) return 'noch nie';
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);

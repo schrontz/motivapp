@@ -5,6 +5,7 @@ import { S, local, render, toast, reindex, persist } from '../core.js';
 import { today } from '../dates.js';
 import { autoLogChanges } from '../auto.js';
 import { WITHINGS_CLIENT_ID, WITHINGS_REDIRECT } from '../config.js';
+import { whenText, watchQuiet } from '../views/ui.js';
 
 export async function applyAuto() {
   if (!S.hasWithingsSchema) return;
@@ -42,7 +43,13 @@ export async function syncWithings({ manual = false } = {}) {
       fresh.dismissals = [...fresh.dismissals, ...S.dismissals.filter((d) => !keys.has(`${d.habit_id}|${d.day}`))];
       fresh.withings = { ...fresh.withings, last_sync_at: res.last_sync_at };
       Object.assign(S, fresh);
-      if (manual) toast(res.heart_error ? `Withings abgeglichen – nur der Puls fehlt noch (${res.heart_error}).` : 'Withings abgeglichen');
+      if (manual) {
+        const last = S.withings.last_data_at;
+        const watch = watchQuiet(last)
+          ? ` Neueste Daten von der Uhr: ${whenText(last)} – seitdem nichts Neues. Öffne die Withings-App, damit die Uhr synchronisiert.`
+          : ` Neueste Daten von der Uhr: ${whenText(last)}.`;
+        toast(res.heart_error ? `Abgeglichen – nur der Puls fehlt noch (${res.heart_error}).${watch}` : `Abgeglichen.${watch}`);
+      }
     }
   } catch (err) {
     console.error(err);

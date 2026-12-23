@@ -422,9 +422,14 @@ export async function loadWithingsData() {
     ]);
     const s = status && status[0];
     const pulse = await loadSleep(since);
+    // Wann hat die Uhr zuletzt etwas geschickt? Jüngster Pulswert oder jüngstes Trainingsende.
+    const lastPulse = await client.from('heart_samples').select('at').order('at', { ascending: false }).limit(1).then(check).catch(() => []);
+    const lastWorkout = (workouts || []).reduce((m, w) => (w.end_at && (!m || w.end_at > m) ? w.end_at : m), null);
+    const candidates = [lastPulse && lastPulse[0] && lastPulse[0].at, lastWorkout].filter(Boolean).map((x) => new Date(x).toISOString());
+    const last_data_at = candidates.length ? candidates.sort().pop() : null;
     return {
       activity, workouts, dismissals, hasWithingsSchema: true, ...pulse,
-      withings: s ? { connected: true, last_sync_at: s.last_sync_at, connected_at: s.connected_at } : { connected: false }
+      withings: s ? { connected: true, last_sync_at: s.last_sync_at, connected_at: s.connected_at, last_data_at } : { connected: false }
     };
   } catch (err) {
     console.warn('Withings-Daten nicht verfügbar (Datenbank-Update 003 schon ausgeführt?)', err);
@@ -750,6 +755,6 @@ const demo = (() => {
     profile: { id: 'demo', display_name: 'Jan', home_order: null, home_tiles: null, travel_queue: ['Paris', 'Rom', 'Wien'], travel_from: null, remind_on: true, remind_at: 1200, remind_tz: 'Europe/Berlin', remind_last: null, modules: ['habits', 'alpha', 'body', 'weniger', 'alkohol', 'essen'], tiles: ['steps', 'training', 'body'] },
     categories: cats, habits, logs, pauses, finds,
     activity, workouts, dismissals: [], strength, plans, travel: [], places: [], reduceEvents, reduceSettings,
-    withings: { connected: true, last_sync_at: new Date().toISOString(), connected_at: addDays(t, -30) + 'T10:00:00Z' }
+    withings: { connected: true, last_sync_at: new Date().toISOString(), connected_at: addDays(t, -30) + 'T10:00:00Z', last_data_at: new Date(Date.now() - 5 * 3600000).toISOString() }
   };
 })();

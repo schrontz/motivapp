@@ -17,15 +17,100 @@
       "title": "title",
       "text": "text",
       "files": [
-        { "name": "file", "accept": ["text/csv", "text/comma-separated-values", "application/csv", "text/plain", ".csv"] }
+        {
+          "name": "file",
+          "accept": [
+            "text/csv",
+            "text/comma-separated-values",
+            "application/csv",
+            "text/plain",
+            ".csv"
+          ]
+        }
       ]
     }
   },
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Heute",
+      "short_name": "Heute",
+      "description": "Was jetzt dran ist",
+      "url": "./#/",
+      "icons": [
+        {
+          "src": "icons/shortcut-heute.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Training",
+      "short_name": "Training",
+      "url": "./#/training",
+      "icons": [
+        {
+          "src": "icons/shortcut-training.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Essen eintragen",
+      "short_name": "Essen",
+      "url": "./#/essen-neu",
+      "icons": [
+        {
+          "src": "icons/shortcut-essen.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Weniger rauchen",
+      "short_name": "Rauchen",
+      "url": "./#/weniger",
+      "icons": [
+        {
+          "src": "icons/shortcut-rauchen.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

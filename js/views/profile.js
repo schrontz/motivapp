@@ -9,7 +9,7 @@ import { HOME_BLOCKS, homeOrder, homeTiles } from '../home.js';
 import { homeVisible } from './home.js';
 import { today } from '../dates.js';
 import { svg, UI_ICONS, COLORS } from '../icons.js';
-import { ago, alphaOn, bodyOn, esc, nav, shortDate } from './ui.js';
+import { ago, alphaOn, bodyOn, esc, nav, shortDate, whenText, watchQuiet } from './ui.js';
 
 export function withingsCard(S) {
   if (!S.hasWithingsSchema) {
@@ -17,12 +17,14 @@ export function withingsCard(S) {
   }
   const w = S.withings || {};
   const status = S.syncing ? 'Gleicht gerade ab …' : (w.connected ? `Verbunden · zuletzt abgeglichen ${ago(w.last_sync_at)}` : 'Nicht verbunden');
+  const watchLine = w.connected && 'last_data_at' in w
+    ? `<div class="small muted">Neueste Daten von der Uhr: ${esc(whenText(w.last_data_at))}${watchQuiet(w.last_data_at) ? ' – kommt nichts Neues, die Withings-App öffnen' : ''}</div>` : '';
   return `<section style="display: flex; flex-direction: column; gap: 10px">
     <h2 class="h3">Verbindungen</h2>
     <div class="card pad" style="display: flex; flex-direction: column; gap: 14px">
       <div style="display: flex; align-items: center; gap: 12px">
         <div class="hicon" style="width: 44px; height: 44px; border-radius: 14px; background: var(--soft)">${svg('M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 6V3h6v3M9 18v3h6v-3M12 9v3l2 1', 22)}</div>
-        <div style="flex: 1"><div style="font-size: 16px; font-weight: 700">Withings</div><div class="small" style="color: ${w.connected ? 'var(--mini-fg)' : 'var(--muted)'}">${status}</div></div>
+        <div style="flex: 1"><div style="font-size: 16px; font-weight: 700">Withings</div><div class="small" style="color: ${w.connected ? 'var(--mini-fg)' : 'var(--muted)'}">${status}</div>${watchLine}</div>
       </div>
       ${w.connected
         ? `<div class="grid2">

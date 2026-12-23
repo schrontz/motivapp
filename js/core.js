@@ -163,7 +163,7 @@ export function toast(msg) {
   }
   el.textContent = msg;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.remove(), 3200);
+  toastTimer = setTimeout(() => el.remove(), Math.max(3200, String(msg).length * 60)); // lange Texte bleiben länger
 }
 
 // ───────────── Daten ─────────────
