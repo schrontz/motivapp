@@ -5,12 +5,12 @@ import { homeOrder, moveBlock, homeTiles, toggleTile, groupToday, nameHint, DEFA
 test('Reihenfolge: leer = Standard, Unbekanntes (alte Blöcke) raus, Neues an seinen Platz', () => {
   assert.deepEqual(homeOrder(null), DEFAULT_ORDER);
   // fehlendes hinter seinen Standard-Vorgänger: Fundstück hinter Rauchen, Alkohol hinter Essen
-  assert.deepEqual(homeOrder(['heute', 'essen', 'rings', 'weniger', 'quatsch']), ['essen', 'alkohol', 'weniger', 'fund']);
+  assert.deepEqual(homeOrder(['heute', 'essen', 'rings', 'weniger', 'quatsch']), ['essen', 'alkohol', 'abzeichen', 'weniger', 'fund']);
 });
 
 test('Verschieben springt über Ausgeblendetes', () => {
   const visible = new Set(['weniger', 'fund', 'essen']); // Alkohol aus
-  assert.deepEqual(moveBlock(null, visible, 'essen', -1), ['weniger', 'essen', 'fund', 'alkohol']);
+  assert.deepEqual(moveBlock(null, visible, 'essen', -1), ['weniger', 'essen', 'fund', 'alkohol', 'abzeichen']);
   assert.deepEqual(moveBlock(null, visible, 'weniger', -1), DEFAULT_ORDER, 'oben bleibt oben');
 });
 

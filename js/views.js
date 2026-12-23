@@ -16,3 +16,4 @@ export * from './views/food.js';
 export * from './views/remind.js';
 export * from './views/finds.js';
 export * from './views/home.js';
+export * from './views/badges.js';

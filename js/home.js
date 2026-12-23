@@ -6,7 +6,8 @@ export const HOME_BLOCKS = [
   { id: 'weniger', label: 'Weniger rauchen', sub: 'Timer und „Geraucht“' },
   { id: 'fund', label: 'Fundstück', sub: 'Buchstaben und Raten' },
   { id: 'essen', label: 'Essen', sub: 'Pflanzen und „Eintragen“' },
-  { id: 'alkohol', label: 'Alkoholfrei', sub: 'Woche und „Getrunken“' }
+  { id: 'alkohol', label: 'Alkoholfrei', sub: 'Woche und „Getrunken“' },
+  { id: 'abzeichen', label: 'Abzeichen', sub: 'Sammlung und „Als Nächstes“' }
 ];
 export const DEFAULT_ORDER = HOME_BLOCKS.map((b) => b.id);
 export const MAX_TILES = 3;

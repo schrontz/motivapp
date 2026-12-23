@@ -9,6 +9,7 @@ import { travelArrivedCard } from './distance.js';
 import { alcoholSheet } from './alcohol.js';
 import { findCelebrate } from './finds.js';
 import { homeModules } from './home.js';
+import { badgeSheet } from './badges.js';
 import { usualFor, timeText } from '../remind.js';
 import { weekPlan, planLine, isStrengthHabit } from '../strength.js';
 import { groupToday } from '../home.js';
@@ -228,6 +229,7 @@ export function overview(S, T) {
     ${nav('overview')}
     ${alcoholSheet(S)}
     ${S.sheet ? sheet(S, T) : ''}
+    ${!S.sheet && !S.drinkSheet && !S.cityInfo ? badgeSheet(S, T) : ''}
   </div>`;
 }
 

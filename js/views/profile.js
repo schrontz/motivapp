@@ -7,6 +7,7 @@ import { foodProfileCard } from './food.js';
 import { remindProfileCard } from './remind.js';
 import { HOME_BLOCKS, homeOrder, homeTiles } from '../home.js';
 import { homeVisible } from './home.js';
+import { badgeProfileCard } from './badges.js';
 import { today } from '../dates.js';
 import { svg, UI_ICONS, COLORS } from '../icons.js';
 import { ago, alphaOn, bodyOn, esc, nav, shortDate, whenText, watchQuiet } from './ui.js';
@@ -166,6 +167,7 @@ export function profile(S, email) {
         </form>
       </section>
       ${installCard(S)}
+      ${badgeProfileCard(S, today())}
       ${remindProfileCard(S)}
       ${withingsCard(S)}
       ${alphaCard(S)}

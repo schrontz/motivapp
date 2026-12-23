@@ -18,9 +18,10 @@ import * as alcohol from './actions/alcohol.js';
 import * as food from './actions/food.js';
 import * as remind from './actions/remind.js';
 import * as finds from './actions/finds.js';
+import * as badges from './actions/badges.js';
 import { mountDistanceMap, unmountDistanceMap } from './map.js';
 
-const MODULES = [habits, withings, strength, imports, body, profile, distance, reduce, alcohol, food, remind, finds];
+const MODULES = [habits, withings, strength, imports, body, profile, distance, reduce, alcohol, food, remind, finds, badges];
 const CLICKS = Object.assign({}, ...MODULES.map((m) => m.clicks || {}));
 const CHANGES = Object.assign({}, ...MODULES.map((m) => m.changes || {}));
 const SUBMITS = Object.assign({}, ...MODULES.map((m) => m.submits || {}));
@@ -38,6 +39,7 @@ setRenderer(() => {
   let html;
   switch (r.name) {
     case 'habits': html = V.habitsList(S, T); break;
+    case 'abzeichen': html = V.badgesView(S, T); break;
     case 'training': html = r.id ? V.sessionView(S, T, r.id) : V.trainingView(S, T); break;
     case 'steps': html = V.stepsView(S, T); break;
     case 'distance': html = V.distanceView(S, T); break;
@@ -151,6 +153,7 @@ setInterval(() => {
   const name = route().name;
   if (name !== 'overview' && name !== 'weniger') return;
   if (S.sheet || S.pauseSheet || S.travelSheet || S.cityInfo || S.drinkSheet || S.plantInfo) return;
+  if (document.querySelector('.badge-sheet')) return; // Abzeichen-Moment nicht neu abspielen
   const a = document.activeElement;
   if (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) return;
   render();

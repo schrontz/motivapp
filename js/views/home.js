@@ -9,6 +9,7 @@ import { dayFood } from '../food.js';
 import { letterCount } from '../finds.js';
 import { openFind, latestFound, revealedNow } from '../actions/finds.js';
 import { homeOrder, homeTiles } from '../home.js';
+import { badgeInfo } from './badges.js';
 
 // { label, value, sub, href, btn: { act } | { href }, btnLabel, undo }  – null = nicht anzeigen
 const INFO = {
@@ -54,6 +55,9 @@ const INFO = {
       label: 'Alkoholfrei', value: `${cur.free} von ${st.goal}`, sub: 'diese Woche', href: '#/alkohol', btn: { act: 'alc-open' }, btnLabel: 'Getrunken',
       undo: S.drinkUndo ? { act: 'alc-undo' } : null
     };
+  },
+  abzeichen(S, T) {
+    return badgeInfo(S, T);
   }
 };
 
