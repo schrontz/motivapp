@@ -1,7 +1,7 @@
 // „Weniger rauchen“: Karte auf der Übersicht, Bereich (erste Woche / Abstand), Einrichten.
 // Grün statt Rot, keine Vorwürfe: Früher geraucht wird einfach gezählt.
 
-import { phase, baseline, currentInterval, timer, savings, recentAvg, countsByDay, costPerUnit, costStats, planProjection, DEFAULT_COSTS, WATCH_DAYS, hm } from '../reduce.js';
+import { phase, baseline, currentInterval, timer, savings, recentAvg, countsByDay, costPerUnit, costStats, planProjection, DEFAULT_COSTS, watchDays, restartSettings, hm } from '../reduce.js';
 import { restValues, restCompare, REST_TEXT } from '../pulse.js';
 import { addDays, parseDay } from '../dates.js';
 import { backBar, esc, nav, numTxt, shortDate } from './ui.js';
@@ -97,7 +97,7 @@ export function reduceCard(S, T) {
   return `<section class="card pad reduce-card">
     <a class="reduce-head" href="#/weniger"><span class="reduce-ico">${smokeIcon()}</span><b style="flex: 1">Weniger rauchen</b><span class="small muted">heute <b style="color: var(--text); font-size: 16px">${st.today}</b></span></a>
     ${watch
-      ? `<div class="small muted">Erste Woche · Tag ${st.ph.day} von ${WATCH_DAYS} – einfach zählen${st.tm.last ? ` · zuletzt ${agoTxt(st.tm.since)}` : ''}</div>`
+      ? `<div class="small muted">${watchName(st.ph)} · Tag ${st.ph.day} von ${st.ph.of} – einfach zählen${st.tm.last ? ` · zuletzt ${agoTxt(st.tm.since)}` : ''}</div>`
       : `<div class="reduce-row">${ringSvg(64, 7, t.share, t.big)}<div style="flex: 1; min-width: 0"><div class="reduce-big">${esc(t.big)}</div><div class="small muted">${esc(t.small)}</div></div></div>`}
     <button type="button" class="btn ghost reduce-btn" data-action="reduce-smoke">Geraucht</button>
     ${undoLink(S)}
@@ -140,7 +140,7 @@ function costCard(S, st, watch) {
 // Kurve: Monatskosten in den nächsten 12 Monaten, wenn der Abstand nach Plan wächst
 function planChart(st, watch) {
   const p = st.plan;
-  if (watch) return '<p class="small muted reduce-plan" style="line-height: 1.45">Nach der ersten Woche siehst du hier, wie die Kosten sinken, wenn der Abstand wächst.</p>';
+  if (watch) return '<p class="small muted reduce-plan" style="line-height: 1.45">Nach dem Zählen siehst du hier, wie die Kosten sinken, wenn der Abstand wächst.</p>';
   if (!p || !st.settings.step_min) return '';
   const W = 300; const H = 96;
   const now = !watch && st.spend.rate != null ? Math.round(st.spend.rate * st.cost.total * 30.4) : null;
@@ -211,18 +211,23 @@ function todayLine(st, T) {
     <div class="small muted" style="display: flex; justify-content: space-between"><span>${esc(st.settings.night_to)}</span><span>${esc(st.settings.night_from)}</span></div>`;
 }
 
+// „Erste Woche“ bei 7 Tagen, sonst „Zählen“ (nach „Neu anfangen“ bis zum gewählten Tag)
+export const watchName = (ph) => (ph.of === 7 ? 'Erste Woche' : 'Zählen');
+const reviewName = (st) => (watchDays(st.settings) === 7 ? 'Deine Zähl-Woche' : 'Deine Zählzeit');
+
 // Rückblick auf die Zähl-Woche: woher der Ausgangswert und der Start-Abstand kommen
 function watchReview(st, T) {
-  const days = Array.from({ length: WATCH_DAYS }, (_, i) => addDays(st.settings.started_on, i));
+  const W = watchDays(st.settings);
+  const days = Array.from({ length: W }, (_, i) => addDays(st.settings.started_on, i));
   const b = st.base;
   const start = b.gap ? Math.max(15, Math.round(b.gap / 5) * 5) : null;
   const first = st.ph.week === 1;
-  const body = `<p class="small muted" style="line-height: 1.45">${shortDate(days[0])} – ${shortDate(days[WATCH_DAYS - 1])}: ${b.count} Zigaretten, also <b style="color: var(--text)">${numTxt(b.perDay, b.perDay % 1 ? 1 : 0)} am Tag</b>${b.gap ? `, im Schnitt alle <b style="color: var(--text)">${b.gap} Min</b> (wach gerechnet)` : ''}.${start ? ` Daraus wurde dein Start-Abstand: <b style="color: var(--text)">${start} Min</b>.` : ''}</p>
-    ${bars(days, st.counts, addDays(days[WATCH_DAYS - 1], 1))}
+  const body = `<p class="small muted" style="line-height: 1.45">${shortDate(days[0])} – ${shortDate(days[W - 1])}: ${b.count} Zigaretten, also <b style="color: var(--text)">${numTxt(b.perDay, b.perDay % 1 ? 1 : 0)} am Tag</b>${b.gap ? `, im Schnitt alle <b style="color: var(--text)">${b.gap} Min</b> (wach gerechnet)` : ''}.${start ? ` Daraus wurde dein Start-Abstand: <b style="color: var(--text)">${start} Min</b>.` : ''}</p>
+    ${bars(days, st.counts, addDays(days[W - 1], 1))}
     <p class="small muted" style="line-height: 1.45">Das ist dein Ausgangswert – die Linie „am Anfang“ und die Basis fürs Gesparte. Er bleibt, wie er war.</p>`;
   return first
-    ? `<section class="card pad" style="display: flex; flex-direction: column; gap: 12px"><h2 style="font-size: 17px">Deine Zähl-Woche</h2>${body}</section>`
-    : `<details class="card pad reduce-review"><summary><b style="font-size: 17px">Deine Zähl-Woche</b> <span class="small muted">· ${numTxt(b.perDay, b.perDay % 1 ? 1 : 0)} am Tag</span></summary>${body}</details>`;
+    ? `<section class="card pad" style="display: flex; flex-direction: column; gap: 12px"><h2 style="font-size: 17px">${reviewName(st)}</h2>${body}</section>`
+    : `<details class="card pad reduce-review"><summary><b style="font-size: 17px">${reviewName(st)}</b> <span class="small muted">· ${numTxt(b.perDay, b.perDay % 1 ? 1 : 0)} am Tag</span></summary>${body}</details>`;
 }
 
 export function reduceView(S, T) {
@@ -240,11 +245,11 @@ export function reduceView(S, T) {
   const watch = st.ph.name === 'watch';
   const t = timerText(st);
   const head = `<div style="padding: 0 4px"><h1 style="font-size: 28px">Weniger rauchen</h1>
-    <div class="small muted" style="font-size: 14px">${watch ? `Erste Woche · Tag ${st.ph.day} von ${WATCH_DAYS}` : `Woche ${st.ph.week} · Abstand ${st.iv ? st.iv.minutes : '–'} Min`}</div></div>`;
+    <div class="small muted" style="font-size: 14px">${watch ? `${watchName(st.ph)} · Tag ${st.ph.day} von ${st.ph.of}${st.ph.of !== 7 ? ` · weniger ab ${shortDate(addDays(st.settings.started_on, st.ph.of))}` : ''}` : `Woche ${st.ph.week} · Abstand ${st.iv ? st.iv.minutes : '–'} Min`}</div></div>`;
   const top = `<div style="display: flex; justify-content: space-between; align-items: center">${backBar('#/', 'Übersicht')}<a class="link-btn" href="#/weniger-einrichten" style="margin-right: 12px; display: inline-flex; align-items: center; text-decoration: none">Einrichten</a></div>`;
 
   if (watch) {
-    const days = Array.from({ length: WATCH_DAYS }, (_, i) => addDays(st.settings.started_on, i));
+    const days = Array.from({ length: st.ph.of }, (_, i) => addDays(st.settings.started_on, i));
     const segs = days.map((d) => `<span style="${d < T ? 'background: var(--c-teal)' : (d === T ? 'background: var(--c-teal); opacity: 0.5' : 'background: var(--surface)')}"></span>`).join('');
     const sofar = days.filter((d) => d < T);
     const sum = sofar.reduce((s, d) => s + (st.counts.get(d) || 0), 0);
@@ -252,7 +257,7 @@ export function reduceView(S, T) {
     return `<div class="app">${top}<div class="wrap" style="gap: 14px">
       ${head}
       <section class="hint-card reduce-soft"><div style="font-size: 16px; font-weight: 700">Erst mal nur zählen</div>
-        <p>Noch kein Ziel, kein Abstand. Rauch wie immer und tipp jedes Mal auf „Geraucht“. Nach ${WATCH_DAYS} Tagen kenne ich deinen Ausgangswert und schlage dir einen Abstand vor.</p>
+        <p>Noch kein Ziel, kein Abstand. Rauch wie immer und tipp jedes Mal auf „Geraucht“. ${st.ph.of === 7 ? 'Nach 7 Tagen' : `Ab ${shortDate(days[days.length - 1] ? addDays(days[days.length - 1], 1) : T)}`} kenne ich deinen Ausgangswert und schlage dir einen Abstand vor.</p>
         <div class="reduce-segs">${segs}</div></section>
       <section class="card pad" style="display: flex; flex-direction: column; gap: 12px">
         <div style="display: flex; justify-content: space-between; align-items: baseline">
@@ -269,6 +274,7 @@ export function reduceView(S, T) {
         <div class="card"><div class="small muted">Ø Abstand</div><b>${st.base.gap ? `${st.base.gap}′` : '–'}</b></div>
         <div class="card"><div class="small muted">seit Start</div><b>${st.spend.spent.units}</b></div>
       </section>
+      ${st.saved.before ? `<section class="reduce-saved"><div style="font-size: 14px; font-weight: 600; opacity: 0.9">Aus dem ersten Anlauf gespart</div><div class="reduce-euro">${euro(st.saved.euro)}</div><p>${numTxt(st.saved.units, st.saved.units % 1 ? 1 : 0)} Zigaretten weniger. Das bleibt – ab dem Abstand wächst es weiter.</p></section>` : ''}
       ${costCard(S, st, true)}
       ${pulseCard(st)}
       <p class="hint" style="padding: 0 4px">Abstand zwischen ${esc(st.settings.night_to)} und ${esc(st.settings.night_from)} Uhr, die Nacht zählt nicht. Kosten: etwa ${cents(st.cost.total)} pro Zigarette (${numTxt((st.settings.costs || {}).g_per_unit || DEFAULT_COSTS.g_per_unit, 2)} g – nachwiegen unter „Einrichten“).</p>
@@ -291,7 +297,7 @@ export function reduceView(S, T) {
     </section>
     ${st.ph.week === 1 ? watchReview(st, T) : ''}
     <section class="reduce-saved">
-      <div style="font-size: 14px; font-weight: 600; opacity: 0.9">Gespart seit Start</div>
+      <div style="font-size: 14px; font-weight: 600; opacity: 0.9">Gespart seit Start${st.saved.before ? ' (mit erstem Anlauf)' : ''}</div>
       <div class="reduce-euro">${euro(st.saved.euro)}</div>
       <p>${st.saved.units ? `${numTxt(st.saved.units, st.saved.units % 1 ? 1 : 0)} Zigaretten weniger als am Anfang.` : 'Jeder Tag unter deinem Ausgangswert zählt hier.'} Diese Zahl wächst nur – ein Tag mit mehr nimmt nichts weg.</p>
     </section>
@@ -345,7 +351,7 @@ export function reduceSettingsView(S, T) {
         <label class="field"><span>Nachtruhe ab</span><input class="input" type="time" name="night_from" value="${esc(s.night_from)}"></label>
         <label class="field"><span>bis</span><input class="input" type="time" name="night_to" value="${esc(s.night_to)}"></label>
       </div>
-      <label class="field"><span>Länger werden pro Woche (Minuten, startet nach der ersten Woche)</span><input class="input" type="number" inputmode="numeric" min="0" max="60" name="step_min" value="${esc(s.step_min)}"></label>
+      <label class="field"><span>Länger werden pro Woche (Minuten, startet nach dem Zählen)</span><input class="input" type="number" inputmode="numeric" min="0" max="60" name="step_min" value="${esc(s.step_min)}"></label>
     </section>
     <section class="card pad">
       <label class="switch-row" style="cursor: pointer">
@@ -355,8 +361,31 @@ export function reduceSettingsView(S, T) {
     </section>
     <p class="small" style="color: var(--danger); min-height: 18px" id="reduce-error" role="alert"></p>
     <button type="submit" class="btn">Speichern</button>
+  </form>
+  <div class="wrap" style="gap: 14px; padding-top: 0">${restartCard(S, s, T)}
     <p class="hint" style="padding: 0 4px">Das Modul schaltest du im Profil ein oder aus – jede Person für sich.</p>
-  </form>${nav('overview')}</div>`;
+  </div>${nav('overview')}</div>`;
+}
+
+// Neu anfangen: ab heute zählen, ab dem gewählten Tag weniger werden. Gespartes bleibt.
+function restartCard(S, s, T) {
+  if (!('watch_days' in s)) {
+    return '<section class="card pad"><b style="font-size: 17px">Neu anfangen</b><p class="hint" style="margin-top: 4px">Dafür bitte zuerst das Datenbank-Update <code>023_rauchen_neu_anfangen.sql</code> im Supabase SQL-Editor ausführen.</p></section>';
+  }
+  const open = S.reduceRestart;
+  const def = S.reduceRestartFrom || addDays(T, 7);
+  return `<section class="card pad" style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="font-size: 17px">Neu anfangen</h2>
+    <p class="small muted" style="line-height: 1.45">Ab heute wieder nur zählen – bis zu dem Tag, ab dem es weniger werden soll. Daraus ergibt sich ein neuer Ausgangswert und Start-Abstand. Was du bisher gespart hast, bleibt. Deine Einträge bleiben auch.</p>
+    ${open ? `<form data-form="reduce-restart" style="display: flex; flex-direction: column; gap: 12px">
+      <label class="field"><span>Weniger werden ab</span><input class="input" type="date" name="from" value="${esc(def)}" min="${esc(addDays(T, 3))}" max="${esc(addDays(T, 60))}" required></label>
+      <p class="small muted">Zählen: heute bis zum Tag davor (mindestens 3 Tage).</p>
+      <div style="display: flex; gap: 10px; align-items: center">
+        <button type="submit" class="btn" style="background: var(--c-teal)">Ab heute neu zählen</button>
+        <button type="button" class="link-btn" data-action="reduce-restart-toggle">Abbrechen</button>
+      </div>
+    </form>` : '<button type="button" class="btn ghost" data-action="reduce-restart-toggle">Neu anfangen …</button>'}
+  </section>`;
 }
 
 // ───────────── Profil ─────────────

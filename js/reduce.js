@@ -54,21 +54,29 @@ export function countsByDay(events) {
   return m;
 }
 
-// Phase: erste Woche (nur zählen) oder Abstand
+// Wie lange nur gezählt wird: normal 7 Tage, nach „Neu anfangen“ bis zum gewählten Tag
+export function watchDays(settings) {
+  const n = Number(settings && settings.watch_days);
+  return Number.isInteger(n) && n > 0 ? n : WATCH_DAYS;
+}
+
+// Phase: erst nur zählen, dann Abstand
 export function phase(settings, T) {
   if (!settings) return null;
+  const W = watchDays(settings);
   const day = diffDays(settings.started_on, T) + 1;
-  if (day <= WATCH_DAYS) return { name: 'watch', day: Math.max(1, day) };
-  return { name: 'interval', week: Math.floor((day - WATCH_DAYS - 1) / 7) + 1, since: addDays(settings.started_on, WATCH_DAYS) };
+  if (day <= W) return { name: 'watch', day: Math.max(1, day), of: W };
+  return { name: 'interval', week: Math.floor((day - W - 1) / 7) + 1, since: addDays(settings.started_on, W) };
 }
 
 // Ausgangswert aus der ersten Woche: Ø pro Tag und Ø Abstand (nur Abstände am selben wachen Tag)
 export function baseline(events, settings) {
   if (!settings) return null;
+  const W = watchDays(settings);
   const from = settings.started_on;
-  const to = addDays(from, WATCH_DAYS - 1);
+  const to = addDays(from, W - 1);
   const inWeek = (events || []).filter((e) => e.day >= from && e.day <= to).sort((a, b) => (a.at < b.at ? -1 : 1));
-  const perDay = inWeek.length / WATCH_DAYS;
+  const perDay = inWeek.length / W;
   const gaps = [];
   for (let i = 1; i < inWeek.length; i += 1) {
     if (inWeek[i].day !== inWeek[i - 1].day) continue;
@@ -97,15 +105,26 @@ export function timer(events, intervalMin, now, settings) {
   return { last, since, left: intervalMin == null ? null : Math.ceil(intervalMin - since), night };
 }
 
-// Gespartes seit Beginn der Abstand-Phase: nur abgeschlossene Tage, nur Tage unter dem Ausgangswert
+// Gespartes seit Beginn der Abstand-Phase: nur abgeschlossene Tage, nur Tage unter dem Ausgangswert.
+// Dazu, was frühere Anläufe gespart haben (saved_before) – die Zahl wächst nur, auch über einen Neustart.
 export function savings(events, base, settings, T, unitCost) {
+  const before = Number(settings && settings.saved_before) || 0;
   const p = phase(settings, T);
-  if (!p || p.name !== 'interval' || !base) return { units: 0, euro: 0 };
-  const counts = countsByDay(events);
-  let units = 0;
-  for (let d = p.since; d < T; d = addDays(d, 1)) units += Math.max(0, base.perDay - (counts.get(d) || 0));
+  let units = before;
+  if (p && p.name === 'interval' && base) {
+    const counts = countsByDay(events);
+    for (let d = p.since; d < T; d = addDays(d, 1)) units += Math.max(0, base.perDay - (counts.get(d) || 0));
+  }
   units = Math.round(units * 10) / 10;
-  return { units, euro: Math.round(units * unitCost * 100) / 100 };
+  return { units, euro: Math.round(units * unitCost * 100) / 100, before };
+}
+
+// Neu anfangen: ab heute zählen, ab „from“ weniger werden. Gespartes wandert mit, die eigene Korrektur fällt weg.
+export function restartSettings(settings, events, T, from, unitCost) {
+  const W = diffDays(T, from);
+  if (!(W >= 3 && W <= 60)) return null;
+  const kept = savings(events, baseline(events, settings), settings, T, unitCost).units;
+  return { ...settings, started_on: T, watch_days: W, adjust_min: 0, saved_before: kept };
 }
 
 // Ø der letzten n abgeschlossenen Tage (heute zählt noch nicht)

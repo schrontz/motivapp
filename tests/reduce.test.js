@@ -23,8 +23,8 @@ test('Nachtruhe und wache Minuten', () => {
 });
 
 test('Phase: erste Woche zählen, dann Abstand mit Wochen', () => {
-  assert.deepEqual(phase(S0, '2026-10-01'), { name: 'watch', day: 1 });
-  assert.deepEqual(phase(S0, '2026-10-07'), { name: 'watch', day: 7 });
+  assert.deepEqual(phase(S0, '2026-10-01'), { name: 'watch', day: 1, of: 7 });
+  assert.deepEqual(phase(S0, '2026-10-07'), { name: 'watch', day: 7, of: 7 });
   assert.deepEqual(phase(S0, '2026-10-08'), { name: 'interval', week: 1, since: '2026-10-08' });
   assert.equal(phase(S0, '2026-10-15').week, 2);
   assert.equal(phase(null, '2026-10-15'), null);
@@ -59,7 +59,7 @@ test('Timer und Gespartes (wächst nur)', () => {
   const s = savings(ev2, b, S0, '2026-10-11', 0.17);
   assert.equal(s.units, 6);
   assert.equal(s.euro, 1.02);
-  assert.deepEqual(savings(ev2, b, S0, '2026-10-05', 0.17), { units: 0, euro: 0 }, 'erste Woche: noch nichts gespart');
+  assert.deepEqual(savings(ev2, b, S0, '2026-10-05', 0.17), { units: 0, euro: 0, before: 0 }, 'erste Woche: noch nichts gespart');
   assert.equal(countsByDay(ev2).get('2026-10-09'), 14);
   assert.equal(recentAvg(ev2, '2026-10-11', 3), 9.3);
 });
@@ -113,4 +113,34 @@ test('Plan-Kurve: Kosten sinken mit wachsendem Abstand, nie über dem Ausgangswe
   const flat = planProjection(base, { ...S0, step_min: 0 }, '2026-10-20', 0.17);
   assert.equal(flat[0].euro, flat[12].euro);
   assert.equal(planProjection({ perDay: 13, gap: null }, S0, '2026-10-20', 0.17), null);
+});
+
+test('Neu anfangen: ab heute zählen, ab 1. Januar weniger – Gespartes bleibt', async () => {
+  const { restartSettings, watchDays } = await import('../js/reduce.js');
+  // erster Anlauf: 1.–7.10. je 10 Stück, 8.–20.10. je 8 → 13 Tage × 2 = 26 gespart
+  const events = [];
+  for (let d = 1; d <= 20; d += 1) {
+    const day = `2026-10-${String(d).padStart(2, '0')}`;
+    for (let i = 0; i < (d <= 7 ? 10 : 8); i += 1) events.push(ev(day, `${String(8 + i).padStart(2, '0')}:00`));
+  }
+  assert.equal(savings(events, baseline(events, S0), S0, '2026-10-21', 0.2).units, 26);
+  // Neustart am 21.10., weniger ab 30.10. → 9 Tage zählen
+  const next = restartSettings({ ...S0, adjust_min: 10 }, events, '2026-10-21', '2026-10-30', 0.2);
+  assert.deepEqual([next.started_on, next.watch_days, next.adjust_min, next.saved_before], ['2026-10-21', 9, 0, 26]);
+  assert.equal(watchDays(next), 9);
+  assert.deepEqual(phase(next, '2026-10-29'), { name: 'watch', day: 9, of: 9 });
+  assert.deepEqual(phase(next, '2026-10-30'), { name: 'interval', week: 1, since: '2026-10-30' });
+  // Zählzeit: Gespartes bleibt stehen, nichts kommt dazu
+  const more = [...events];
+  for (let d = 21; d <= 29; d += 1) for (let i = 0; i < 12; i += 1) more.push(ev(`2026-10-${d}`, `${String(8 + i).padStart(2, '0')}:00`));
+  assert.equal(savings(more, baseline(more, next), next, '2026-10-25', 0.2).units, 26);
+  // neuer Ausgangswert aus 9 Tagen (12 am Tag), danach wächst es weiter
+  assert.equal(baseline(more, next).perDay, 12);
+  for (let i = 0; i < 9; i += 1) more.push(ev('2026-10-30', `${String(8 + i).padStart(2, '0')}:00`));
+  assert.equal(savings(more, baseline(more, next), next, '2026-10-31', 0.2).units, 29, '26 + 3 am 30.10.');
+  // Grenzen: zu kurz / zu lang
+  assert.equal(restartSettings(S0, events, '2026-10-21', '2026-10-23', 0.2), null);
+  assert.equal(restartSettings(S0, events, '2026-10-21', '2027-01-30', 0.2), null);
+  // ohne neue Spalten (alte Einstellungen) bleibt alles wie bisher
+  assert.equal(watchDays({ started_on: '2026-10-01' }), 7);
 });

@@ -20,7 +20,7 @@ const INFO = {
     const watch = st.ph.name === 'watch';
     const t = watch ? null : timerText(st);
     return {
-      label: 'Rauchen', value: watch ? `heute ${st.today}` : t.big, sub: watch ? `Zähl-Woche · Tag ${st.ph.day}` : `heute ${st.today}`,
+      label: 'Rauchen', value: watch ? `heute ${st.today}` : t.big, sub: watch ? `${st.ph.of === 7 ? 'Zähl-Woche' : 'Zählen'} · Tag ${st.ph.day} von ${st.ph.of}` : `heute ${st.today}`,
       href: '#/weniger', btn: { act: 'reduce-smoke' }, btnLabel: 'Geraucht',
       undo: S.reduceUndo ? { act: 'reduce-undo' } : null
     };

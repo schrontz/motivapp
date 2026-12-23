@@ -2,7 +2,8 @@
 
 import * as db from '../db.js';
 import { S, local, render, persist, toast, go } from '../core.js';
-import { DEFAULT_COSTS, newEvent } from '../reduce.js';
+import { DEFAULT_COSTS, newEvent, restartSettings, costPerUnit } from '../reduce.js';
+import { today } from '../dates.js';
 
 const KIND = 'rauchen';
 const settingsOf = () => (S.reduceSettings || []).find((r) => r.kind === KIND) || null;
@@ -85,7 +86,27 @@ async function saveForm(form) {
   if (ok) { toast('Gespeichert.'); go('#/weniger'); }
 }
 
+// Neu anfangen: ab heute zählen, ab „from“ weniger werden – Gespartes wandert mit (saved_before)
+async function restart(form) {
+  const s = settingsOf();
+  if (!s) return;
+  const T = today();
+  const from = String(new FormData(form).get('from') || '');
+  const events = (S.reduceEvents || []).filter((e) => e.kind === KIND && !e.cancelled);
+  const next = restartSettings(s, events, T, from, costPerUnit(s.costs).total);
+  if (!next) { toast('Bitte einen Tag zwischen 3 und 60 Tagen ab heute wählen.'); return; }
+  const before = { ...s };
+  Object.assign(s, next);
+  S.reduceRestart = false;
+  S.reduceRestartFrom = null;
+  const ok = await saveSettings(s);
+  if (!ok) { Object.assign(s, before); render(); return; }
+  toast('Neu angefangen – ab heute wird gezählt.');
+  go('#/weniger');
+}
+
 export const clicks = {
+  'reduce-restart-toggle': () => { S.reduceRestart = !S.reduceRestart; render(); },
   'reduce-start': start,
   'reduce-smoke': smoke,
   'reduce-undo': undo,
@@ -101,5 +122,6 @@ export const changes = {
 };
 
 export const submits = {
-  'reduce-settings': saveForm
+  'reduce-settings': saveForm,
+  'reduce-restart': restart
 };
